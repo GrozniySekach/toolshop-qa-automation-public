@@ -1,0 +1,51 @@
+name: Public UI smoke and API/UI E2E
+
+on:
+  workflow_dispatch:
+    inputs:
+      public_run_approved:
+        description: I have separate approval for one run against the public Toolshop stand
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: toolshop-public-ui
+  cancel-in-progress: false
+
+env:
+  POETRY_VIRTUALENVS_IN_PROJECT: 'true'
+
+jobs:
+  public-ui:
+    name: Run public UI smoke and API/UI E2E
+    if: github.ref == 'refs/heads/main' && inputs.public_run_approved
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+
+      - name: Install dependencies from the lock file
+        run: |
+          python -m pip install 'poetry==2.3.3'
+          poetry install --no-interaction --no-ansi
+
+      - name: Install Chromium Headless Shell
+        run: poetry run python -m playwright install --with-deps --only-shell chromium
+
+      - name: Run the two public UI cases sequentially
+        env:
+          TOOLSHOP_API_BASE_URL: https://api.practicesoftwaretesting.com
+          TOOLSHOP_UI_BASE_URL: https://practicesoftwaretesting.com
+        run: >-
+          poetry run python -m pytest tests/ui -n 0 --browser chromium -rs
+          --screenshot off --video off --tracing off

@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  POETRY_VIRTUALENVS_IN_PROJECT: 'true'
+
+jobs:
+  validate:
+    name: Validate dependencies, lint and collection
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+
+      - name: Install dependencies from the lock file
+        run: |
+          python -m pip install 'poetry==2.3.3'
+          poetry check --lock
+          poetry install --no-interaction --no-ansi
+          poetry run python -m pip check
+
+      - name: Check lint and formatting
+        run: |
+          poetry run python -m ruff check src tests
+          poetry run python -m ruff format --check src tests
+
+      - name: Collect 16 API cases by default
+        run: |
+          poetry run python -m pytest --collect-only --color=no -q | tee "$RUNNER_TEMP/api-collection.log"
+          grep -Eq '^16 tests collected in ' "$RUNNER_TEMP/api-collection.log"
+
+      - name: Collect 2 UI cases explicitly
+        run: |
+          poetry run python -m pytest tests/ui --collect-only --browser chromium --color=no -q | tee "$RUNNER_TEMP/ui-collection.log"
+          grep -Eq '^2 tests collected in ' "$RUNNER_TEMP/ui-collection.log"
