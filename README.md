@@ -75,7 +75,24 @@ UI smoke выбирает видимый товар в наличии в кат�
 
 На Windows оба UI-кейса проверены в Chromium Headless Shell с подготовленными API- и HTML-ответами.
 
-В первом публичном запуске на GitHub Actions Chromium получил страницу проверки Cloudflare и оба UI-кейса завершились ошибкой. При открытии каталога в smoke и карточки товара в E2E тесты проверяют HTTP-ответ до поиска элементов. Если ответ содержит `cf-mitigated: challenge`, тест падает с сообщением о Cloudflare и HTTP-статусом. Успешный прогон на публичном UI из GitHub Actions пока не подтверждён. [Запуск №1](https://github.com/GrozniySekach/toolshop-qa-automation-public/actions/runs/50334932334) · [Документация Cloudflare](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/detect-response/)
+### Публичный стенд в GitHub Actions
+
+В первом запуске Chromium показал страницу проверки Cloudflare. Во втором запуске на `main` (`82cd9cc`) оба теста получили **HTTP 403** с заголовком `cf-mitigated: challenge`. Cloudflare заблокировал открытие каталога в UI smoke и карточки товара в API/UI E2E. В E2E товар уже был выбран через Products API. Оба сценария завершились до сравнения названий. Из 2 тестов прошли 0, упали 2, пропущено 0. [Запуск №1](https://github.com/GrozniySekach/toolshop-qa-automation-public/actions/runs/50334932334) · [Запуск №2](https://github.com/GrozniySekach/toolshop-qa-automation-public/actions/runs/50337505168) · [Признак проверки Cloudflare](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/detect-response/)
+
+### Предлагаемый запуск на контролируемом стенде
+
+1. Разверните UI, API и базу данных Toolshop в изолированной сети. Зафиксируйте версии образов и исходный снимок базы. Настройте UI на этот же API. Обеспечьте доступ по HTTPS с доверенными сертификатами из окружения запуска.
+2. Перед прогоном восстановите снимок. На первой странице Products API и в каталоге UI должен быть хотя бы один доступный товар с `in_stock: true`, непустыми ID и названием. Проверьте готовность API, каталога и прямого маршрута `/product/{id}`.
+3. Установите зависимости и Chromium по инструкции выше. В отдельной сессии PowerShell замените оба адреса примера адресами своего стенда и выполните из корня проекта один последовательный прогон.
+
+```powershell
+$env:TOOLSHOP_API_BASE_URL = "https://api.toolshop.test"
+$env:TOOLSHOP_UI_BASE_URL = "https://ui.toolshop.test"
+$env:PLAYWRIGHT_BROWSERS_PATH = Join-Path (Get-Location) '.local-tools/playwright-browsers'
+.\.venv\Scripts\python.exe -m pytest tests/ui -n 0 --browser chromium -rs
+```
+
+Критерий успеха — оба теста прошли без пропусков. Для повторения прогона сохраните SHA тестов, версии образов, идентификатор снимка и итог pytest. Этот вариант запуска пока не проверен на развёрнутом стенде.
 
 ## Проверки Products
 
