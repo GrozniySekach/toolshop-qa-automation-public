@@ -1,0 +1,46 @@
+name: toolshop-qa-local
+services:
+  mariadb:
+    image: yobasystems/alpine-mariadb:10.6.11@sha256:8bb25ca2d68c81118fcf745959560de2f316a178abf9decc8bb5b6f86c929084
+    environment:
+      MYSQL_ROOT_PASSWORD: ${TOOLSHOP_ROOT_PASSWORD:?Set a temporary root password}
+      MYSQL_DATABASE: toolshop
+      MYSQL_USER: toolshop
+      MYSQL_PASSWORD: ${TOOLSHOP_DB_PASSWORD:?Set a temporary database password}
+    logging:
+      driver: "none"
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h127.0.0.1 -u toolshop -p$$MYSQL_PASSWORD toolshop -e 'SELECT 1'"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  laravel-api:
+    image: testsmith/practice-software-testing-sprint5-api@sha256:881cb7ecd76477994728648c0c16f6e9d2beed0f0217734843a32a7bb92553f0
+    working_dir: /var/www
+    environment:
+      DB_HOST: mariadb
+      DB_PORT: "3306"
+      DB_DATABASE: toolshop
+      DB_USERNAME: toolshop
+      DB_PASSWORD: ${TOOLSHOP_DB_PASSWORD:?Set a temporary database password}
+      DISABLE_LOGGING: "true"
+    depends_on:
+      mariadb:
+        condition: service_healthy
+
+  web:
+    image: testsmith/practice-software-testing-web@sha256:950bafdc86501002c381e35d9b70e298fe211f4ab1fbfda334b67f03dffa048d
+    platform: linux/arm64
+    ports:
+      - "127.0.0.1:8091:80"
+    depends_on:
+      - laravel-api
+
+  angular-ui:
+    image: testsmith/practice-software-testing-sprint5-ui@sha256:f907d8daae32dc90ba900e964928d00bf0aabfab7067eaeeaa49f5a0f70c52e6
+    command: ng serve --host 0.0.0.0 --port 4200
+    ports:
+      - "127.0.0.1:4200:4200"
