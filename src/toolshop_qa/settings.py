@@ -20,16 +20,21 @@ class Settings:
     @classmethod
     def from_env(cls, env_file: Path) -> Settings:
         load_dotenv(env_file, override=False)
+        api_url = os.getenv("TOOLSHOP_API_BASE_URL", DEFAULT_API_BASE_URL).strip()
+        ui_url = os.getenv("TOOLSHOP_UI_BASE_URL", DEFAULT_UI_BASE_URL).strip()
+        # The Sprint 5 development UI calls this API directly on the same host.
+        if (api_url, ui_url) != ("http://localhost:8091", "http://localhost:4200"):
+            api_url = _base_url("TOOLSHOP_API_BASE_URL", api_url)
+            ui_url = _base_url("TOOLSHOP_UI_BASE_URL", ui_url)
         return cls(
-            api_base_url=_base_url("TOOLSHOP_API_BASE_URL", DEFAULT_API_BASE_URL),
-            ui_base_url=_base_url("TOOLSHOP_UI_BASE_URL", DEFAULT_UI_BASE_URL),
+            api_base_url=api_url,
+            ui_base_url=ui_url,
             connect_timeout=_timeout("TOOLSHOP_CONNECT_TIMEOUT", "5"),
             read_timeout=_timeout("TOOLSHOP_READ_TIMEOUT", "15"),
         )
 
 
-def _base_url(name: str, default: str) -> str:
-    value = os.getenv(name, default).strip()
+def _base_url(name: str, value: str) -> str:
     message = f"{name} must be an HTTPS URL without user info, a query, or a fragment"
     try:
         url = urlsplit(value)
