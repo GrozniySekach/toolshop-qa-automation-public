@@ -75,6 +75,8 @@ UI smoke выбирает видимый товар в наличии в кат�
 
 На Windows оба UI-кейса проверены в Chromium Headless Shell с подготовленными API- и HTML-ответами.
 
+В первом публичном запуске на GitHub Actions Chromium получил страницу проверки Cloudflare и оба UI-кейса завершились ошибкой. При открытии каталога в smoke и карточки товара в E2E тесты проверяют HTTP-ответ до поиска элементов. Если ответ содержит `cf-mitigated: challenge`, тест падает с сообщением о Cloudflare и HTTP-статусом. Успешный прогон на публичном UI из GitHub Actions пока не подтверждён. [Запуск №1](https://github.com/GrozniySekach/toolshop-qa-automation-public/actions/runs/50334932334) · [Документация Cloudflare](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/detect-response/)
+
 ## Проверки Products
 
 | Запрос | Ожидание |
