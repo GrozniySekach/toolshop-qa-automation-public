@@ -2,12 +2,13 @@ import re
 
 from playwright.sync_api import Page, expect
 
+from tests.ui.navigation import open_toolshop_page
 from tests.ui.product_heading import read_product_heading
 from toolshop_qa.settings import Settings
 
 
 def test_available_product_keeps_its_catalog_name(page: Page, settings: Settings) -> None:
-    page.goto(settings.ui_base_url, wait_until="domcontentloaded")
+    open_toolshop_page(page, settings.ui_base_url)
 
     available_card = (
         page.locator('a[data-test^="product-"][href*="/product/"]:visible')
